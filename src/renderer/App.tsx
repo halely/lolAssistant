@@ -5,6 +5,7 @@ import type { Platform } from '../../main/api/riot'
 import ChampSelectView from './pages/ChampSelect'
 import OpponentInfo from './pages/OpponentInfo'
 import Settings from './pages/Settings'
+import TftOverlay from './pages/TftOverlay'
 
 const PHASE_LABELS: Record<GamePhase, string> = {
   None: '未连接', Lobby: '大厅', Matchmaking: '匹配中',
@@ -14,7 +15,13 @@ const PHASE_LABELS: Record<GamePhase, string> = {
 
 type Tab = 'main' | 'opponents' | 'settings'
 
+// Overlay mode: loaded with ?overlay=1 query param
+const IS_OVERLAY = new URLSearchParams(window.location.search).get('overlay') === '1'
+
 export default function App(): JSX.Element {
+  // Overlay window renders only TftOverlay
+  if (IS_OVERLAY) return <TftOverlay />
+
   const [connected, setConnected] = useState(false)
   const [phase, setPhase] = useState<GamePhase>('None')
   const [champSession, setChampSession] = useState<ChampSelectSession | null>(null)

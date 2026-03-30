@@ -7,12 +7,17 @@ import { recommendItems } from './recommend/items'
 import { recommendRunes, applyRecommendedRunes } from './recommend/runes'
 import { getMatchSummary } from './services/matchHistory'
 import { getEnemyPuuids } from './lcu/inGame'
+import { getTftData } from './data/tft'
+import { TftDetector } from './tft/detector'
+import { recommendAugments } from './tft/augments'
 import type { Platform } from './api/riot'
 
 let mainWindow: BrowserWindow | null = null
+let overlayWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 const lcu = new LcuConnector()
 const gameflow = new GameflowMonitor(lcu)
+const tftDetector = new TftDetector(lcu)
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -41,6 +46,35 @@ function createWindow(): void {
   mainWindow.once('ready-to-show', () => mainWindow?.show())
 }
 
+function createOverlay(): void {
+  overlayWindow = new BrowserWindow({
+    width: 480,
+    height: 320,
+    transparent: true,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true
+    },
+    show: false
+  })
+
+  const url = process.env['ELECTRON_RENDERER_URL']
+  if (url) {
+    overlayWindow.loadURL(url + '?overlay=1')
+  } else {
+    overlayWindow.loadFile(path.join(__dirname, '../renderer/index.html'), {
+      query: { overlay: '1' }
+    })
+  }
+
+  // Allow dragging the overlay
+  overlayWindow.setIgnoreMouseEvents(false)
+}
+
 function createTray(): void {
   const icon = nativeImage.createEmpty()
   tray = new Tray(icon)
@@ -62,6 +96,17 @@ gameflow.on('phaseChange', (phase) => mainWindow?.webContents.send('gameflow:pha
 gameflow.on('champSelectUpdate', (session) =>
   mainWindow?.webContents.send('champSelect:update', session)
 )
+
+// TFT events → overlay
+tftDetector.on('augmentChoice', async (state) => {
+  const recs = await recommendAugments(state, state.offeredAugments)
+  overlayWindow?.webContents.send('tft:augmentChoice', { state, recommendations: recs })
+  overlayWindow?.show()
+})
+tftDetector.on('stateUpdate', (state) => {
+  if (!state.augmentChoiceActive) overlayWindow?.hide()
+  mainWindow?.webContents.send('tft:stateUpdate', state)
+})
 
 // IPC handlers
 ipcMain.handle('lcu:request', (_e, method: string, endpoint: string, body?: unknown) =>
@@ -89,9 +134,17 @@ ipcMain.handle(
   (_e, puuid: string, apiKey: string, platform: Platform) =>
     getMatchSummary(puuid, apiKey, platform)
 )
+ipcMain.handle('tft:getData', () => getTftData())
+ipcMain.handle('tft:getState', () => tftDetector.getState())
+ipcMain.handle(
+  'tft:recommendAugments',
+  (_e, offeredIds?: string[]) => recommendAugments(tftDetector.getState(), offeredIds)
+)
+ipcMain.on('overlay:hide', () => overlayWindow?.hide())
 
 app.whenReady().then(() => {
   createWindow()
+  createOverlay()
   createTray()
   lcu.start()
 })
