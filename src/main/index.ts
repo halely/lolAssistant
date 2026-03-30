@@ -2,6 +2,9 @@ import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain } from 'electron'
 import * as path from 'path'
 import { LcuConnector } from './lcu/connector'
 import { GameflowMonitor } from './lcu/gameflow'
+import { getDragonData } from './data/dragon'
+import { recommendItems } from './recommend/items'
+import { recommendRunes, applyRecommendedRunes } from './recommend/runes'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -62,6 +65,21 @@ ipcMain.handle('lcu:request', (_e, method: string, endpoint: string, body?: unkn
   lcu.request(method, endpoint, body)
 )
 ipcMain.handle('lcu:getPhase', () => gameflow.getPhase())
+ipcMain.handle('dragon:getData', () => getDragonData())
+ipcMain.handle(
+  'recommend:items',
+  (_e, championId: number, role: string, enemyIds: number[]) =>
+    recommendItems(championId, role, enemyIds)
+)
+ipcMain.handle(
+  'recommend:runes',
+  (_e, championId: number, role: string) => recommendRunes(championId, role)
+)
+ipcMain.handle(
+  'recommend:applyRunes',
+  (_e, championId: number, role: string, championName: string) =>
+    applyRecommendedRunes(lcu, championId, role, championName)
+)
 
 app.whenReady().then(() => {
   createWindow()

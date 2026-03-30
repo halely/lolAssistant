@@ -42,6 +42,14 @@ export interface ItemBuild {
   situational: number[]
 }
 
+export interface ChampSelectRecommendation {
+  championId: number
+  role: string
+  items: ItemBuild | null
+  runes: RunePage | null
+  dragonVersion: string
+}
+
 export interface MatchSummary {
   puuid: string
   summonerName: string

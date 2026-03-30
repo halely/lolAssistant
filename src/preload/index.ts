@@ -1,5 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { GamePhase, ChampSelectSession } from '../shared/types'
+import type { DragonData } from '../main/data/dragon'
+import type { ItemRecommendation } from '../main/recommend/items'
+import type { RuneRecommendation } from '../main/recommend/runes'
 
 contextBridge.exposeInMainWorld('api', {
   onLcuConnected: (cb: () => void) => ipcRenderer.on('lcu:connected', cb),
@@ -10,5 +13,12 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('champSelect:update', (_e, session) => cb(session)),
   lcuRequest: (method: string, endpoint: string, body?: unknown) =>
     ipcRenderer.invoke('lcu:request', method, endpoint, body),
-  getPhase: (): Promise<GamePhase> => ipcRenderer.invoke('lcu:getPhase')
+  getPhase: (): Promise<GamePhase> => ipcRenderer.invoke('lcu:getPhase'),
+  getDragonData: (): Promise<DragonData> => ipcRenderer.invoke('dragon:getData'),
+  recommendItems: (championId: number, role: string, enemyIds: number[]): Promise<ItemRecommendation | null> =>
+    ipcRenderer.invoke('recommend:items', championId, role, enemyIds),
+  recommendRunes: (championId: number, role: string): Promise<RuneRecommendation | null> =>
+    ipcRenderer.invoke('recommend:runes', championId, role),
+  applyRunes: (championId: number, role: string, championName: string): Promise<boolean> =>
+    ipcRenderer.invoke('recommend:applyRunes', championId, role, championName)
 })

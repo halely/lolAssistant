@@ -1,4 +1,7 @@
 import type { GamePhase, ChampSelectSession } from '../../shared/types'
+import type { DragonData } from '../../main/data/dragon'
+import type { ItemRecommendation } from '../../main/recommend/items'
+import type { RuneRecommendation } from '../../main/recommend/runes'
 
 declare global {
   interface Window {
@@ -9,6 +12,10 @@ declare global {
       onChampSelectUpdate: (cb: (session: ChampSelectSession) => void) => void
       lcuRequest: (method: string, endpoint: string, body?: unknown) => Promise<unknown>
       getPhase: () => Promise<GamePhase>
+      getDragonData: () => Promise<DragonData>
+      recommendItems: (championId: number, role: string, enemyIds: number[]) => Promise<ItemRecommendation | null>
+      recommendRunes: (championId: number, role: string) => Promise<RuneRecommendation | null>
+      applyRunes: (championId: number, role: string, championName: string) => Promise<boolean>
     }
   }
 }
