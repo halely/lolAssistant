@@ -5,6 +5,9 @@ import { GameflowMonitor } from './lcu/gameflow'
 import { getDragonData } from './data/dragon'
 import { recommendItems } from './recommend/items'
 import { recommendRunes, applyRecommendedRunes } from './recommend/runes'
+import { getMatchSummary } from './services/matchHistory'
+import { getEnemyPuuids } from './lcu/inGame'
+import type { Platform } from './api/riot'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -79,6 +82,12 @@ ipcMain.handle(
   'recommend:applyRunes',
   (_e, championId: number, role: string, championName: string) =>
     applyRecommendedRunes(lcu, championId, role, championName)
+)
+ipcMain.handle('match:getEnemyPuuids', () => getEnemyPuuids(lcu))
+ipcMain.handle(
+  'match:getSummary',
+  (_e, puuid: string, apiKey: string, platform: Platform) =>
+    getMatchSummary(puuid, apiKey, platform)
 )
 
 app.whenReady().then(() => {

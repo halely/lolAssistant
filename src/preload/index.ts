@@ -1,8 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { GamePhase, ChampSelectSession } from '../shared/types'
+import type { GamePhase, ChampSelectSession, MatchSummary } from '../shared/types'
 import type { DragonData } from '../main/data/dragon'
 import type { ItemRecommendation } from '../main/recommend/items'
 import type { RuneRecommendation } from '../main/recommend/runes'
+import type { Platform } from '../main/api/riot'
 
 contextBridge.exposeInMainWorld('api', {
   onLcuConnected: (cb: () => void) => ipcRenderer.on('lcu:connected', cb),
@@ -20,5 +21,8 @@ contextBridge.exposeInMainWorld('api', {
   recommendRunes: (championId: number, role: string): Promise<RuneRecommendation | null> =>
     ipcRenderer.invoke('recommend:runes', championId, role),
   applyRunes: (championId: number, role: string, championName: string): Promise<boolean> =>
-    ipcRenderer.invoke('recommend:applyRunes', championId, role, championName)
+    ipcRenderer.invoke('recommend:applyRunes', championId, role, championName),
+  getEnemyPuuids: (): Promise<string[]> => ipcRenderer.invoke('match:getEnemyPuuids'),
+  getMatchSummary: (puuid: string, apiKey: string, platform: Platform): Promise<MatchSummary | null> =>
+    ipcRenderer.invoke('match:getSummary', puuid, apiKey, platform)
 })
