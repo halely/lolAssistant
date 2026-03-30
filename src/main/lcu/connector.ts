@@ -50,7 +50,8 @@ export class LcuConnector extends EventEmitter {
   start(customLockfilePath?: string): void {
     if (customLockfilePath) this.lockfilePath = customLockfilePath
     if (!this.lockfilePath) {
-      this.emit('error', new Error('Could not find League of Legends installation'))
+      // LoL not running yet — poll every 5s until lockfile appears
+      setTimeout(() => this.start(), 5000)
       return
     }
     this.watchLockfile()
@@ -58,6 +59,12 @@ export class LcuConnector extends EventEmitter {
 
   private watchLockfile(): void {
     const dir = path.dirname(this.lockfilePath!)
+    if (!fs.existsSync(dir)) {
+      // Installation dir gone, retry later
+      this.lockfilePath = null
+      setTimeout(() => this.start(), 5000)
+      return
+    }
     this.lockfileWatcher = fs.watch(dir, (event, filename) => {
       if (filename === 'lockfile') {
         if (fs.existsSync(this.lockfilePath!)) {
